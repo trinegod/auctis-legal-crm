@@ -1,0 +1,593 @@
+.engine-view {
+  min-width: 0;
+  color: var(--engine-text);
+  font-size: 14px;
+}
+
+.engine-view .engine-description {
+  max-width: 76ch;
+  margin-block: 9px 16px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--engine-muted);
+}
+
+.engine-view .engine-section-heading {
+  align-items: center;
+}
+
+.engine-view .engine-segment {
+  flex-shrink: 0;
+  padding: 3px;
+  border-color: var(--engine-border);
+  border-radius: 9px;
+  background: var(--engine-rail);
+}
+
+.engine-view .engine-segment button {
+  min-height: 44px;
+  padding: 9px 12px;
+  border-radius: 6px;
+  color: var(--engine-muted);
+  font-size: 12px;
+}
+
+.engine-view .engine-segment button[aria-pressed='true'] {
+  color: var(--engine-text);
+  background: var(--engine-selected);
+}
+
+.engine-workspace-view .engine-legend {
+  gap: 10px 18px;
+  margin-block: 8px 6px;
+  font-size: 12px;
+  color: var(--engine-muted);
+}
+
+.engine-view .engine-line-key {
+  border-top: 2px solid var(--engine-accent);
+}
+
+.engine-view .engine-line-key.is-sequence {
+  border-top-style: dashed;
+  border-color: var(--engine-muted);
+}
+
+.engine-selection-key i {
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--engine-accent);
+  border-radius: 3px;
+  background: var(--engine-selected);
+}
+
+.engine-workspace-view .engine-graph {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 36px 32px;
+  padding-block: 26px;
+}
+
+.engine-workspace-view .engine-description {
+  margin-block: 5px 6px;
+}
+
+.engine-workspace-view [data-graph-node]:not(.engine-disposition) .engine-node {
+  height: 100%;
+}
+
+.engine-workspace-view .engine-graph-lines {
+  color: var(--engine-accent);
+}
+
+.engine-workspace-view .engine-graph-lines > path {
+  stroke: color-mix(in srgb, var(--engine-border-strong) 80%, var(--engine-muted));
+  stroke-width: 1.5px;
+  stroke-linejoin: round;
+}
+
+.engine-workspace-view .engine-graph-lines > path.is-sequence {
+  stroke: var(--engine-muted);
+  stroke-dasharray: 4 5;
+}
+
+.engine-workspace-view .engine-graph-lines > path.is-related {
+  stroke: var(--engine-accent);
+  stroke-width: 2.2px;
+}
+
+.engine-view .engine-node {
+  gap: 8px;
+  min-height: 44px;
+  padding: 12px 14px;
+  border: 1px solid var(--engine-border);
+  border-radius: var(--engine-radius);
+  background: var(--engine-surface);
+  box-shadow: 0 4px 14px #00000014;
+  color: var(--engine-text);
+}
+
+.engine-view .engine-node:hover {
+  border-color: var(--engine-accent);
+  background: var(--engine-raised);
+}
+
+.engine-view .engine-node strong {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.engine-view .engine-node-top {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.engine-view .engine-index {
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--engine-muted);
+}
+
+.engine-view .engine-node-bottom {
+  gap: 8px;
+  padding-top: 8px;
+  border-color: var(--engine-border);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--engine-muted);
+}
+
+.engine-view .engine-node-bottom > svg {
+  flex-shrink: 0;
+  color: var(--engine-accent);
+}
+
+.engine-view .engine-node .engine-priority {
+  display: inline-flex;
+  margin: 0 auto 0 0;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: var(--engine-selected);
+  font-size: 12px;
+  color: var(--engine-accent);
+}
+
+.engine-view .engine-node-outcome {
+  border-color: var(--engine-border-strong);
+  background: var(--engine-raised);
+}
+
+.engine-workspace-view [data-connection='neighbor'] .engine-node {
+  border-color: var(--engine-border-strong);
+  background: var(--engine-raised);
+}
+
+.engine-view .engine-node.is-selected,
+.engine-library-view .engine-proposition.is-selected {
+  border-color: var(--engine-accent);
+  background: var(--engine-selected);
+  box-shadow: 0 0 0 1px var(--engine-accent);
+}
+
+.engine-workspace-view .engine-disposition > p {
+  margin-top: 10px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--engine-muted);
+}
+
+.engine-view .engine-details > summary {
+  min-height: 44px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.engine-view .engine-relationships {
+  padding-left: 0;
+}
+
+.engine-view .engine-relationships > li {
+  padding-block: 14px;
+  border-color: var(--engine-border);
+}
+
+.engine-view .engine-relationships small {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.engine-view .engine-text-button {
+  min-height: 44px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--engine-accent);
+}
+
+.engine-view .engine-path-list {
+  gap: 18px;
+  margin-top: 20px;
+}
+
+.engine-view .engine-path-step {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(200px, 0.85fr) minmax(0, 1.15fr);
+  align-items: start;
+  gap: 20px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--engine-border);
+}
+
+.engine-condition-context {
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.engine-condition-context > p {
+  margin-block: 8px 12px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--engine-text);
+}
+
+.engine-condition-context .engine-condition-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  font-size: 12px;
+  color: var(--engine-muted);
+}
+
+.engine-condition-links.engine-details {
+  margin-block: 12px 0;
+}
+
+.engine-condition-links h3 {
+  margin-block: 16px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--engine-muted);
+}
+
+.engine-linked-proposition {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  margin-block: 6px;
+  padding: 12px 30px 12px 12px;
+  border: 1px solid var(--engine-border);
+  border-radius: 8px;
+  background: var(--engine-surface);
+  color: var(--engine-text);
+  font-size: 14px;
+  line-height: 1.6;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.engine-linked-proposition > span:first-child {
+  font-size: 12px;
+  color: var(--engine-muted);
+}
+
+.engine-linked-proposition code,
+.engine-linked-proposition > svg {
+  color: var(--engine-accent);
+}
+
+.engine-linked-proposition > svg {
+  position: absolute;
+  top: 14px;
+  right: 10px;
+}
+
+.engine-linked-proposition:hover {
+  border-color: var(--engine-accent);
+  background: var(--engine-raised);
+}
+
+.engine-library-view .engine-case {
+  padding: 18px;
+  margin-block: 18px;
+  border-color: var(--engine-border);
+  border-radius: var(--engine-radius);
+  background: var(--engine-surface);
+}
+
+.engine-library-view .engine-case > div {
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.engine-library-view .engine-case h3 {
+  flex: 1 1 180px;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.engine-library-view .engine-case-summary > p {
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.engine-library-view .engine-case > small {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--engine-muted);
+  overflow-wrap: anywhere;
+}
+
+.engine-library-view .engine-case-summary {
+  margin: 10px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.engine-library-view .engine-case-summary > summary {
+  font-size: 12px;
+}
+
+.engine-library-view .engine-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr);
+  align-items: end;
+  gap: 12px;
+  margin-block: 16px 12px;
+}
+
+.engine-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  grid-column: 1 / -1;
+  gap: 10px;
+  min-width: 0;
+}
+
+.engine-library-view .engine-filters label {
+  min-width: 0;
+  font-size: 12px;
+  color: var(--engine-muted);
+}
+
+.engine-library-view .engine-search {
+  flex: 1 1 180px;
+  border-color: var(--engine-border-strong);
+  border-radius: 8px;
+  background: var(--engine-surface);
+}
+
+.engine-library-view .engine-search input,
+.engine-library-view .engine-filters select {
+  min-height: 44px;
+  width: 100%;
+  padding: 10px;
+  font-size: 14px;
+  color: var(--engine-text);
+}
+
+.engine-library-view .engine-filters select {
+  border-color: var(--engine-border-strong);
+  background: var(--engine-surface);
+  border-radius: 8px;
+}
+
+.engine-library-view .engine-condition-filter {
+  grid-column: auto;
+}
+
+.engine-clear-filters {
+  justify-self: start;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--engine-border-strong);
+  border-radius: 8px;
+  background: var(--engine-raised);
+  color: var(--engine-accent);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.engine-library-view .engine-result-count {
+  margin-block: 16px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--engine-muted);
+}
+
+.engine-library-view .engine-proposition {
+  gap: 10px;
+  padding: 16px;
+  border-color: var(--engine-border);
+  border-radius: var(--engine-radius);
+  background: var(--engine-surface);
+  color: var(--engine-text);
+}
+
+.engine-library-view .engine-proposition:hover {
+  border-color: var(--engine-accent);
+  background: var(--engine-raised);
+}
+
+.engine-library-view .engine-proposition-top,
+.engine-library-view .engine-proposition > .engine-muted {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--engine-muted);
+}
+
+.engine-library-view .engine-proposition > strong {
+  font-size: 14px;
+  font-weight: 450;
+  line-height: 1.7;
+}
+
+.engine-proposition-caution {
+  padding-top: 10px;
+  border-top: 1px solid var(--engine-border);
+  color: var(--engine-coral);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.engine-record-context {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-left: 3px solid var(--engine-accent);
+  border-radius: 0 8px 8px 0;
+  background: var(--engine-selected);
+}
+
+.engine-record-context > strong {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.engine-record-context > span:last-child {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--engine-muted);
+}
+
+.engine-records-view .engine-records {
+  margin-top: 18px;
+  gap: 14px;
+}
+
+.engine-records-view .engine-record {
+  gap: 14px;
+  padding: 18px;
+  border-color: var(--engine-border);
+  border-radius: var(--engine-radius);
+  background: var(--engine-surface);
+}
+
+.engine-records-view .engine-record.is-related {
+  border-color: var(--engine-accent);
+  background: var(--engine-raised);
+}
+
+.engine-records-view .engine-record > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.engine-record-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.engine-records-view .engine-record h3 {
+  flex: 1 1 180px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.engine-record-request {
+  margin-block: 14px;
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.engine-records-view .engine-record-links {
+  gap: 5px;
+  padding-top: 8px;
+  border-top: 1px solid var(--engine-border);
+}
+
+.engine-records-view .engine-record-links .engine-text-button {
+  justify-content: space-between;
+  text-align: left;
+}
+
+.engine-records-view .engine-record-links svg {
+  flex-shrink: 0;
+}
+
+.engine-synthesis-view .engine-synthesis {
+  margin-block: 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--engine-border);
+  border-radius: var(--engine-radius);
+  background: var(--engine-surface);
+}
+
+.engine-synthesis-view .engine-synthesis summary {
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  font-size: 15px;
+}
+
+.engine-synthesis-view .engine-synthesis summary span {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.engine-synthesis-view .engine-synthesis-text {
+  max-height: none;
+  overflow: visible;
+  padding: 4px 0 2px;
+  font-size: 14px;
+  line-height: 1.85;
+  color: var(--engine-text);
+}
+
+.engine-view :is(button, input, select, summary):focus-visible {
+  outline: 2px solid var(--engine-focus);
+  outline-offset: 3px;
+}
+
+@media (min-width: 1600px) {
+  .engine-workspace-view .engine-graph {
+    gap: 36px 42px;
+  }
+}
+
+@media (max-width: 1350px) {
+  .engine-view .engine-path-step {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .engine-workspace-view .engine-graph {
+    gap: 32px 26px;
+  }
+}
+
+@media (max-width: 800px) {
+  .engine-library-view .engine-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .engine-library-view .engine-condition-filter {
+    grid-column: 1 / -1;
+  }
+  .engine-view .engine-section-heading {
+    align-items: start;
+  }
+  .engine-view .engine-path-list {
+    margin-top: 16px;
+  }
+  .engine-records-view .engine-record {
+    padding: 15px;
+    gap: 10px;
+  }
+  .engine-synthesis-view .engine-synthesis summary {
+    flex-wrap: wrap;
+  }
+}

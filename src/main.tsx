@@ -1,5 +1,6 @@
+import './validation-runtime';
 import { StrictMode, Component } from 'react';
-import type { ErrorInfo, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { WorkspaceProvider } from './state/WorkspaceProvider';
@@ -8,9 +9,6 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
-  }
-  componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error('Workspace failed to render', error, info);
   }
   render() {
     if (this.state.failed)

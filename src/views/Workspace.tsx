@@ -12,9 +12,14 @@ const graphIds = [
   'arg_disclosure_completeness',
   'arg_disclosure_vulnerability',
 ];
-export function Workspace() {
+export function Workspace({
+  outline: suppliedOutline,
+  onOutlineChange,
+}: { outline?: boolean; onOutlineChange?: (outline: boolean) => void } = {}) {
   const { navigate, evaluation } = useWorkspace();
-  const [outline, setOutline] = useState(false);
+  const [localOutline, setLocalOutline] = useState(false);
+  const outline = suppliedOutline ?? localOutline;
+  const setOutline = onOutlineChange ?? setLocalOutline;
   return (
     <div className="workspace-view">
       <div className="canvas-toolbar">

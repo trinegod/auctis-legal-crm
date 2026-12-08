@@ -261,6 +261,27 @@ h4 {
   margin-top: auto;
   padding-top: 30px;
 }
+.sidebar .sidebar-import {
+  min-height: 48px;
+  padding: 12px 10px;
+  border: 1px solid #42637c;
+  border-radius: 9px;
+  background: #102538;
+  color: #c7e1ff;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: left;
+}
+.sidebar .sidebar-import:hover {
+  border-color: var(--blue);
+  background: #16304a;
+}
+.sidebar-import > svg {
+  flex-shrink: 0;
+}
+.sidebar-import > svg:last-child {
+  margin-left: auto;
+}
 .local-card {
   padding: 16px 10px 14px;
   position: relative;
@@ -364,6 +385,7 @@ h4 {
   color: var(--muted);
 }
 .icon-button {
+  flex-shrink: 0;
   display: inline-flex;
   justify-content: center;
   align-items: center;
@@ -634,20 +656,36 @@ h4 {
   top: 0;
 }
 .inspector-bar {
-  height: 55px;
-  padding: 0 18px;
+  min-height: 76px;
+  padding: 12px 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid var(--border);
 }
-.inspector-bar > span {
+.inspector-selection-context {
+  min-width: 0;
+}
+.inspector-selection-context > span {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
   font-size: 9px;
-  letter-spacing: 1.5px;
+  letter-spacing: 0.8px;
   color: var(--muted);
+}
+.inspector-selection-context strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 5px;
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.5;
+}
+.inspector-bar > button {
+  flex-shrink: 0;
 }
 .inspector-scroll {
   padding: 21px 19px 18px;
@@ -2574,9 +2612,27 @@ h4 {
     font-size: 6px;
   }
   .sidebar .rail-label,
-  .matter-switch,
-  .sidebar-bottom {
+  .matter-switch {
     display: none;
+  }
+  .sidebar-bottom {
+    margin-top: 8px;
+    padding-top: 0;
+  }
+  .sidebar-bottom > :not(.sidebar-import):not(.sidebar-mode-control) {
+    display: none;
+  }
+  .sidebar-import {
+    min-height: 44px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    font-size: 12px;
+    line-height: 1.4;
+    text-align: left;
+  }
+  .sidebar-import > svg:last-child {
+    display: block;
   }
   .sidebar nav {
     display: flex;
@@ -2987,6 +3043,10 @@ h4 {
   }
 }
 @media (max-width: 1100px) {
+  .sidebar-import {
+    font-size: 12px;
+    line-height: 1.4;
+  }
   .sidebar nav,
   .sidebar nav a {
     min-width: 0;
@@ -3001,4 +3061,110 @@ h4 {
     min-width: 0;
     white-space: normal;
   }
+}
+@media (max-width: 640px) {
+  .sidebar nav {
+    padding: 6px;
+    scroll-padding-inline: 6px;
+  }
+  .sidebar nav a {
+    flex: 0 0 auto;
+    width: max-content;
+  }
+  .sidebar nav a > span:not(.nav-count):not(.new-dot) {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .topbar {
+    height: auto;
+    min-height: 57px;
+    padding: 8px 16px;
+  }
+  .top-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .top-actions > .guide-launch {
+    flex: 1 0 calc(33.333% - 6px);
+  }
+  .top-actions > .icon-button,
+  .top-actions > .avatar {
+    flex: 0 0 44px;
+  }
+  .search-wrap {
+    flex: 1 1 0;
+    min-width: 0;
+    margin-right: 0;
+  }
+  .search-wrap input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+  }
+  .search-wrap:focus-within {
+    outline: 2px solid var(--blue);
+    outline-offset: 3px;
+    border-radius: 5px;
+  }
+  .search-results {
+    left: 0;
+    right: auto;
+    width: calc(100% + 104px);
+    max-width: none;
+  }
+}
+/* Three guide controls share one row; search and its actions own the next. */
+@media (max-width: 900px) {
+  .topbar {
+    height: auto;
+    min-height: 57px;
+    padding-block: 8px;
+  }
+  .top-actions {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .top-actions > .guide-launch {
+    flex: 1 0 calc(33.333% - 6px);
+    min-width: 0;
+  }
+  .top-actions > .icon-button,
+  .top-actions > .avatar {
+    flex: 0 0 44px;
+  }
+  .search-wrap {
+    flex: 1 1 0;
+    min-width: 0;
+    margin-right: 0;
+  }
+  .search-wrap input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+  }
+  .search-results {
+    left: 0;
+    right: auto;
+    width: calc(100% + 104px);
+    max-width: none;
+  }
+}
+
+/* Keep fictional workspace controls reachable when the desktop window is short. */
+@media (min-width: 641px) {
+  .sidebar {
+    min-height: 0;
+    max-height: 100svh;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scroll-padding-block: 12px;
+  }
+  .sidebar > * {
+    flex-shrink: 0;
+  }
+}
+.sidebar .sidebar-mode-control {
+  font-size: 12px;
+  line-height: 1.5;
 }

@@ -11,4 +11,22 @@
   --amber: #edc47e;
   --green: #81d5b4;
   --coral: #f1a4aa;
+  /* Imported research workspace: presentation only, independent of legal status. */
+  --engine-bg: #07121e;
+  --engine-rail: #091725;
+  --engine-surface: #0c1c2b;
+  --engine-raised: #102538;
+  --engine-selected: #123252;
+  --engine-border: #2b4458;
+  --engine-border-strong: #42637c;
+  --engine-text: #f1f6fb;
+  --engine-muted: #a9bacb;
+  --engine-accent: #64acff;
+  --engine-focus: #88c8ff;
+  --engine-amber: #f6c364;
+  --engine-coral: #ff8a9a;
+  --engine-warning-bg: #381f2d;
+  --engine-unresolved-bg: #342b1b;
+  --engine-radius: 12px;
+  --engine-motion: 160ms;
 }

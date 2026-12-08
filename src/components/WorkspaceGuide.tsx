@@ -1,163 +1,406 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import type { RefObject } from 'react';
 import { ArrowLeft, ArrowRight, X, Compass } from 'lucide-react';
-import { useWorkspace, type View } from '../state/workspace';
+import { focusGuideReturn } from './guide-context';
 import './WorkspaceGuide.css';
 
-interface GuideStep {
+/** Authored interface guidance only. Owners keep navigation and legal data separate. */
+export interface GuideStep {
+  id: string;
   title: string;
   body: string;
+  /** An authored selector, resolved only within the active workspace root. */
   target: string;
-  view: View;
-  entity?: string;
+  unavailable?: string;
+}
+export type GuideCloseReason = 'close' | 'skip' | 'finish' | 'escape';
+
+function visibleTarget(root: HTMLElement | null, selector: string) {
+  if (!root || root.closest('[hidden], [inert], [aria-hidden="true"]')) return null;
+  let target: HTMLElement | null;
+  try {
+    target = root.querySelector<HTMLElement>(selector);
+  } catch {
+    return null;
+  }
+  if (
+    !target ||
+    !target.isConnected ||
+    target.closest('[hidden], [inert], [aria-hidden="true"]') ||
+    target.matches(':disabled') ||
+    target.getAttribute('aria-disabled') === 'true' ||
+    !target.getClientRects().length
+  )
+    return null;
+  const style = getComputedStyle(target);
+  const bounds = target.getBoundingClientRect();
+  if (
+    style.display === 'none' ||
+    style.visibility === 'hidden' ||
+    style.visibility === 'collapse' ||
+    style.opacity === '0' ||
+    bounds.width <= 0 ||
+    bounds.height <= 0
+  )
+    return null;
+  return target;
 }
 
-const steps: GuideStep[] = [
-  {
-    title: 'Start with the question',
-    body: 'The legal question organizes this fictional matter. Undetermined means required facts or legal review are still missing. This tour explains the interface without changing your scenario inputs.',
-    target: '.question-heading',
-    view: 'workspace',
-  },
-  {
-    title: 'Select a condition',
-    body: 'Each card is a named part of the reasoning. Disclosure adequacy is selected here. The outline offers the same six records and explains their relationships in text.',
-    target: '[data-testid="node-cond_disclosure_adequacy"]',
-    view: 'workspace',
-    entity: 'cond_disclosure_adequacy',
-  },
-  {
-    title: 'Inspect the explanation',
-    body: 'The inspector follows the selected record. Read its status, why it matters, competing arguments, evidence and unresolved questions. Selection does not verify the record.',
-    target: '.inspector-identity',
-    view: 'workspace',
-    entity: 'cond_disclosure_adequacy',
-  },
-  {
-    title: 'Examine competing reasoning',
-    body: 'Green identifies a supporting role; coral identifies a challenge. Neither color means an argument is correct. Follow the linked evidence and sources to assess support.',
-    target: '[data-testid="node-arg_disclosure_vulnerability"]',
-    view: 'arguments',
-    entity: 'arg_disclosure_vulnerability',
-  },
-  {
-    title: 'Check what the source actually provides',
-    body: 'This demo has zero verified authorities and no judicial passages. Authentic source text and legal support are separate review questions. Missing attribution stays unknown.',
-    target: '[data-testid="node-authority_corwin"]',
-    view: 'authorities',
-    entity: 'authority_corwin',
-  },
-  {
-    title: 'Explore distinct branches',
-    body: 'The controller-related and non-controller-related branches represent different contexts to explore. They do not form a universal sequence or establish that a doctrine applies.',
-    target: '.branch-grid',
-    view: 'decision-path',
-    entity: 'cond_controller_status',
-  },
-  {
-    title: 'Change a fictional assumption',
-    body: 'After the tour, try the two independent controls or an example preset. What changed lists the affected records. Compare baseline, Undo change and Restore baseline keep the exploration reversible.',
-    target: '.scenario-inputs',
-    view: 'scenarios',
-    entity: 'cond_disclosure_adequacy',
-  },
-  {
-    title: 'Review the gaps before the result',
-    body: 'Open Questions records what still needs evidence or legal review. Activity records this visit’s input changes only. Neither is an approved legal audit trail. Finish returns you to where you started.',
-    target: '.view-container',
-    view: 'open-questions',
-  },
-];
+function anotherDialogOpen() {
+  // Native source/help dialogs own Escape and focus while they are open.
+  return Boolean(document.querySelector('dialog[open]:not([data-workspace-guide])'));
+}
 
-export function WorkspaceGuide({ close }: { close: () => void }) {
-  const { navigate, select, view, selectedId } = useWorkspace();
-  const [step, setStep] = useState(0);
-  const ref = useRef<HTMLDialogElement>(null);
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  const [initial] = useState(() => ({ view, selectedId, scrollY: window.scrollY }));
+/**
+ * A controlled, nonmodal guide shared by the fictional and imported workspaces.
+ * The owner prepares each destination and restores context/focus on close. No
+ * imported identifiers, snapshot, navigation history or preferences live here.
+ */
+export function WorkspaceGuide({
+  steps,
+  step,
+  onStep,
+  close,
+  rootRef,
+  boundary,
+  modeLabel,
+  paused = false,
+}: {
+  steps: readonly GuideStep[];
+  step: number;
+  onStep: (index: number) => void;
+  close: (reason: GuideCloseReason) => void;
+  rootRef: RefObject<HTMLElement | null>;
+  boundary: string;
+  modeLabel: string;
+  paused?: boolean;
+}) {
+  const panel = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const revealedStep = useRef<string | null>(null);
+  const closing = useRef(false);
+  const [unavailable, setUnavailable] = useState(false);
+  const [dockedStep, setDockedStep] = useState<string | null>(null);
+  const [reading, setReading] = useState<{ key: string; expanded: boolean } | null>(null);
+  const fullSize = useRef<{ key: string; width: number; height: number } | null>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const focusToggle = useRef(false);
+  const restoreTargetFocus = useRef<(() => void) | null>(null);
+  const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
+  const headingId = useId();
+  const descriptionId = useId();
   const current = steps[step];
-  const [placement, setPlacement] = useState<'left' | 'right'>('right');
+  const stepKey = current ? `${step}:${current.id}` : '';
+  const selector = current?.target ?? '';
+  const compact = reading?.key === stepKey ? !reading.expanded : dockedStep === stepKey;
 
-  useEffect(() => {
-    const dialog = ref.current;
-    if (dialog && !dialog.open) dialog.showModal();
-    // The opening scene is deliberate navigation; scenario inputs stay unchanged.
-    navigate(steps[0].view);
-    // Keep the initial scene stable across unrelated workspace renders.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  function requestClose(reason: GuideCloseReason) {
+    if (closing.current) return;
+    closing.current = true;
+    close(reason);
+  }
 
-  useEffect(() => {
-    if (view !== current.view) return;
-    const target = document.querySelector<HTMLElement>(current.target);
-    if (!target) return;
-    target.scrollIntoView({ block: 'center', behavior: 'instant' });
-    target.classList.add('guide-target');
+  function focusHighlightedSection() {
+    const target = visibleTarget(rootRef.current, selector);
+    if (!target || anotherDialogOpen()) return;
+    restoreTargetFocus.current?.();
+    // Static headings/regions can receive focus without joining the tab order.
+    // Native controls retain their existing semantics; this never activates them.
+    if (
+      !target.matches('a[href], button, input, select, textarea, [tabindex], [contenteditable]')
+    ) {
+      target.setAttribute('tabindex', '-1');
+      const restore = () => {
+        if (target.getAttribute('tabindex') === '-1') target.removeAttribute('tabindex');
+        target.removeEventListener('blur', restore);
+        restoreTargetFocus.current = null;
+      };
+      target.addEventListener('blur', restore, { once: true });
+      restoreTargetFocus.current = restore;
+    }
+    // Avoid a pending initial reveal taking focus back from this explicit action.
+    revealedStep.current = stepKey;
+    focusToggle.current = false;
+    if (dockedStep === stepKey) setReading({ key: stepKey, expanded: false });
+    target.focus({ preventScroll: true });
     const bounds = target.getBoundingClientRect();
-    setPlacement(bounds.left > window.innerWidth / 2 ? 'left' : 'right');
-    headingRef.current?.focus({ preventScroll: true });
-    return () => target.classList.remove('guide-target');
-  }, [current, view]);
+    if (
+      bounds.top < 12 ||
+      bounds.left < 12 ||
+      bounds.bottom > innerHeight - 12 ||
+      bounds.right > innerWidth - 12
+    )
+      target.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+  }
 
-  function move(next: number) {
-    const destination = steps[next];
-    navigate(destination.view);
-    if (destination.entity) select(destination.entity);
-    setStep(next);
-  }
-  function finish() {
-    navigate(initial.view);
-    select(initial.selectedId);
-    close();
-    requestAnimationFrame(() => window.scrollTo({ top: initial.scrollY, behavior: 'instant' }));
-  }
+  useEffect(() => () => restoreTargetFocus.current?.(), [paused, stepKey]);
+
+  useLayoutEffect(() => {
+    if (paused || !stepKey) return;
+    let frame = 0;
+    let revealFrame = 0;
+    let highlighted: HTMLElement | null = null;
+    let disposed = false;
+    const observer = new ResizeObserver(schedule);
+    const mutations = new MutationObserver((records) => {
+      const relevant = records.some((record) => {
+        if (!(record.target instanceof Element)) return false;
+        if (record.target.closest('[data-workspace-guide]')) return false;
+        if (record.type === 'attributes' && record.attributeName === 'class') {
+          const withoutHighlight = (value: string | null) =>
+            (value ?? '')
+              .split(/\s+/)
+              .filter((name) => name && name !== 'guide-target')
+              .sort()
+              .join(' ');
+          if (
+            withoutHighlight(record.oldValue) ===
+            withoutHighlight(record.target.getAttribute('class'))
+          )
+            return false;
+        }
+        return true;
+      });
+      if (relevant) schedule();
+    });
+
+    function measure() {
+      const surface = panel.current;
+      if (disposed || closing.current || !surface) return;
+      const target = visibleTarget(rootRef.current, selector);
+      if (highlighted !== target) {
+        highlighted?.classList.remove('guide-target');
+        highlighted = target;
+        highlighted?.classList.add('guide-target');
+        if (target) observer.observe(target);
+      }
+      setUnavailable(!target);
+      const bounds = surface.getBoundingClientRect();
+      if (!compact) fullSize.current = { key: stepKey, width: bounds.width, height: bounds.height };
+      const padding = 12;
+      const anchor = target?.getBoundingClientRect();
+      function place(width: number, height: number) {
+        const maxLeft = Math.max(padding, innerWidth - width - padding);
+        const maxTop = Math.max(padding, innerHeight - height - padding);
+        if (!anchor) return { left: maxLeft, top: maxTop, overlap: 0, score: 0 };
+        const gap = 16;
+        const options = [
+          { left: anchor.right + gap, top: anchor.top },
+          { left: anchor.left - width - gap, top: anchor.top },
+          { left: anchor.left, top: anchor.bottom + gap },
+          { left: anchor.left, top: anchor.top - height - gap },
+        ].map((candidate) => {
+          const left = Math.min(maxLeft, Math.max(padding, candidate.left));
+          const top = Math.min(maxTop, Math.max(padding, candidate.top));
+          const overlap =
+            Math.max(0, Math.min(left + width, anchor.right) - Math.max(left, anchor.left)) *
+            Math.max(0, Math.min(top + height, anchor.bottom) - Math.max(top, anchor.top));
+          return {
+            left,
+            top,
+            overlap,
+            score: overlap * 100 + Math.abs(left - candidate.left) + Math.abs(top - candidate.top),
+          };
+        });
+        options.sort((a, b) => a.score - b.score);
+        return options[0];
+      }
+      const full = fullSize.current?.key === stepKey ? fullSize.current : bounds;
+      const fullPlacement = place(full.width, full.height);
+      setDockedStep(fullPlacement.overlap > 0 ? stepKey : null);
+      const next = place(bounds.width, bounds.height);
+      setPosition((previous) =>
+        previous?.left === next.left && previous.top === next.top
+          ? previous
+          : { left: next.left, top: next.top },
+      );
+    }
+    function schedule() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    }
+    revealFrame = requestAnimationFrame(() => {
+      if (disposed || closing.current) return;
+      const firstVisit = revealedStep.current !== stepKey;
+      const target = visibleTarget(rootRef.current, selector);
+      if (firstVisit && target && !anotherDialogOpen()) {
+        const bounds = target.getBoundingClientRect();
+        if (
+          bounds.top < 12 ||
+          bounds.left < 12 ||
+          bounds.bottom > innerHeight - 12 ||
+          bounds.right > innerWidth - 12
+        )
+          target.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+      }
+      measure();
+      if (firstVisit && !anotherDialogOpen()) heading.current?.focus({ preventScroll: true });
+      revealedStep.current = stepKey;
+    });
+    if (panel.current) observer.observe(panel.current);
+    if (rootRef.current) {
+      observer.observe(rootRef.current);
+      // Ordinary navigation can replace an anchor without changing root geometry.
+      // Ignore the guide's own subtree and highlight-only class edits to avoid loops.
+      mutations.observe(rootRef.current, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeOldValue: true,
+        attributeFilter: [
+          'hidden',
+          'inert',
+          'aria-hidden',
+          'disabled',
+          'aria-disabled',
+          'class',
+          'style',
+        ],
+      });
+    }
+    window.addEventListener('resize', schedule);
+    window.addEventListener('scroll', schedule, { capture: true, passive: true });
+    return () => {
+      disposed = true;
+      cancelAnimationFrame(frame);
+      cancelAnimationFrame(revealFrame);
+      observer.disconnect();
+      mutations.disconnect();
+      window.removeEventListener('resize', schedule);
+      window.removeEventListener('scroll', schedule, true);
+      highlighted?.classList.remove('guide-target');
+    };
+  }, [compact, paused, rootRef, selector, stepKey]);
+
+  useLayoutEffect(() => {
+    if (focusToggle.current && !paused) {
+      toggle.current?.focus({ preventScroll: true });
+      focusToggle.current = false;
+    }
+  }, [compact, paused]);
+
+  useEffect(() => {
+    if (paused || !current) return;
+    function escape(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || event.defaultPrevented || anotherDialogOpen()) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (closing.current) return;
+      closing.current = true;
+      close('escape');
+    }
+    // Capture before an enclosing inspector's Escape handler; open modals still take precedence.
+    window.addEventListener('keydown', escape, true);
+    return () => window.removeEventListener('keydown', escape, true);
+  }, [close, current, paused]);
+
+  if (paused || !current) return null;
   return (
     <dialog
-      ref={ref}
-      className={`workspace-guide guide-${placement}`}
-      aria-labelledby="guide-heading"
-      aria-describedby="guide-description"
-      onClose={finish}
+      open
+      ref={panel}
+      data-workspace-guide
+      className={`workspace-guide ${compact ? 'guide-compact' : ''}`}
+      aria-label="Workspace tour"
+      aria-modal="false"
+      aria-describedby={descriptionId}
+      style={position ? { ...position, right: 'auto', bottom: 'auto' } : undefined}
     >
-      <div className="guide-heading-row">
-        <span className="eyebrow">
-          <Compass size={15} /> WORKSPACE TOUR · {step + 1} OF {steps.length}
-        </span>
+      <header className="guide-heading-row">
+        <div className="guide-heading-copy">
+          <span className="eyebrow">
+            <Compass size={15} aria-hidden="true" /> WORKSPACE TOUR · {step + 1} OF {steps.length}
+          </span>
+          <h2
+            id={headingId}
+            ref={heading}
+            tabIndex={-1}
+            title={compact ? current.title : undefined}
+          >
+            {current.title}
+          </h2>
+        </div>
         <button
           className="icon-button"
           aria-label="Close guided tour"
-          onClick={() => ref.current?.close()}
+          onClick={() => requestClose('close')}
         >
-          <X size={19} />
+          <X size={19} aria-hidden="true" />
         </button>
+      </header>
+      <div className="guide-reading" hidden={compact} tabIndex={0} aria-label="Current guide step">
+        <span className="guide-mode">{modeLabel}</span>
+        <p id={descriptionId}>{current.body}</p>
+        {unavailable && (
+          <p className="guide-unavailable" role="status">
+            {current.unavailable ??
+              'This section is not available to highlight in the current view. You can continue the guide or close it and return to your workspace.'}
+          </p>
+        )}
+        <p className="guide-boundary">{boundary}</p>
       </div>
-      <h2 id="guide-heading" ref={headingRef} tabIndex={-1}>
-        {current.title}
-      </h2>
-      <p id="guide-description">{current.body}</p>
-      <p className="guide-boundary">Hypothetical demo data · attorney review required</p>
-      <div className="guide-actions">
-        <button className="button" disabled={step === 0} onClick={() => move(step - 1)}>
-          <ArrowLeft size={16} /> Back
-        </button>
-        {step === steps.length - 1 ? (
-          <button className="button primary" onClick={() => ref.current?.close()}>
-            Finish tour
-          </button>
-        ) : (
-          <button className="button primary" onClick={() => move(step + 1)}>
-            Next <ArrowRight size={16} />
+      <footer className="guide-actions">
+        {!unavailable && (
+          <button className="guide-focus button" onClick={focusHighlightedSection}>
+            Focus highlighted section
           </button>
         )}
-      </div>
+        {(compact || dockedStep === stepKey) && (
+          <button
+            ref={toggle}
+            className="guide-toggle button"
+            onClick={() => {
+              focusToggle.current = true;
+              setReading({ key: stepKey, expanded: compact });
+            }}
+          >
+            {compact ? 'Read guide step' : 'Show highlighted section'}
+          </button>
+        )}
+        <div className="guide-step-actions">
+          {!compact && (
+            <button className="button" disabled={step === 0} onClick={() => onStep(step - 1)}>
+              <ArrowLeft size={16} aria-hidden="true" /> Back
+            </button>
+          )}
+          {step === steps.length - 1 ? (
+            <button className="button primary" onClick={() => requestClose('finish')}>
+              Finish tour
+            </button>
+          ) : (
+            <button className="button primary" onClick={() => onStep(step + 1)}>
+              Next <ArrowRight size={16} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        <button className="guide-skip" onClick={() => requestClose('skip')}>
+          Skip guide
+        </button>
+      </footer>
     </dialog>
   );
 }
 
-export function ColorGuide({ close }: { close: () => void }) {
+export function ColorGuide({
+  close,
+  openerElement,
+}: {
+  close: () => void;
+  openerElement?: HTMLElement | null;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
+  const capturedOpener = useRef<HTMLElement | null>(null);
   useEffect(() => {
+    // Preserve the pre-dialog fallback through StrictMode's effect replay.
+    const opener =
+      openerElement ??
+      capturedOpener.current ??
+      (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    capturedOpener.current = opener;
     if (ref.current && !ref.current.open) ref.current.showModal();
-  }, []);
+    // Closing here would emit onClose during StrictMode replay and dismiss it.
+    return () => focusGuideReturn(opener, null);
+  }, [openerElement]);
   return (
     <dialog
       ref={ref}

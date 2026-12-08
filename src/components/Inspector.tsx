@@ -52,9 +52,12 @@ export function Inspector() {
       data-entity-id={selectedId}
     >
       <div className="inspector-bar">
-        <span>
-          <Fingerprint size={16} aria-hidden="true" /> INSPECTOR
-        </span>
+        <div className="inspector-selection-context">
+          <span>
+            <Fingerprint size={14} aria-hidden="true" /> FICTIONAL DEMO · INSPECTOR
+          </span>
+          <strong title={entity.title}>{entity.title}</strong>
+        </div>
         <button
           className="icon-button"
           aria-label="Back to previous inspection"
@@ -65,7 +68,7 @@ export function Inspector() {
         </button>
       </div>
       <div ref={scrollRef} className="inspector-scroll">
-        <div className="inspector-identity">
+        <div className="inspector-identity" data-guide="inspector">
           <span className={`inspection-icon tone-${status?.tone ?? 'neutral'}`}>
             <StatusIcon tone={status?.tone} size={23} />
           </span>

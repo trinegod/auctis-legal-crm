@@ -1,6 +1,12 @@
 import { expect, test, type Page, type Locator } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { mkdir, readFile } from 'node:fs/promises';
+import { assertPrivateQaPath } from './private-qa-paths';
+
+// Generated evidence never overwrites the tracked historical screenshots.
+const captures = process.env.AUCTIS_FICTIONAL_QA_OUTPUT
+  ? assertPrivateQaPath(process.env.AUCTIS_FICTIONAL_QA_OUTPUT)
+  : 'test-results/fictional-captures';
 
 const inspector = (page: Page) => page.getByTestId('inspector');
 const node = (page: Page, id: string) => page.getByTestId(`node-${id}`);
@@ -23,6 +29,7 @@ async function tabTo(page: Page, target: Locator) {
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('button', { name: 'Explore fictional example', exact: true }).click();
 });
 
 test('question-first entry, truthful labels, and graph selection share a stable inspector identity', async ({
@@ -80,11 +87,13 @@ test('independent synthetic controls, comparison, undo, reset and reload', async
   await expect(controller).toHaveValue('unknown');
   await expect(disclosure).toHaveValue('synthetic_adverse');
   await page.reload();
+  await page.getByRole('button', { name: 'Explore fictional example', exact: true }).click();
   await expect(disclosure).toHaveValue('synthetic_adverse');
   await page.getByRole('button', { name: 'Restore baseline', exact: true }).click();
   await expect(controller).toHaveValue('unknown');
   await expect(disclosure).toHaveValue('unknown');
   await page.reload();
+  await page.getByRole('button', { name: 'Explore fictional example', exact: true }).click();
   await expect(controller).toHaveValue('unknown');
   await expect(disclosure).toHaveValue('unknown');
 });
@@ -141,6 +150,7 @@ for (const [label, value] of [
       value,
     );
     await page.reload();
+    await page.getByRole('button', { name: 'Explore fictional example', exact: true }).click();
     await navigate(page, 'Scenario Lab');
     await expect(page.getByLabel('Controller status', { exact: true })).toHaveValue('unknown');
     await expect(page.getByLabel('Disclosure evidence', { exact: true })).toHaveValue('unknown');
@@ -352,6 +362,7 @@ test('core fixture interactions remain operational offline and produce no errors
       external.push(request.url());
   });
   await page.reload();
+  await page.getByRole('button', { name: 'Explore fictional example', exact: true }).click();
   await context.setOffline(true);
   await node(page, 'cond_controller_status').click();
   await navigate(page, 'Scenario Lab');
@@ -400,12 +411,12 @@ for (const [width, height] of [
       () => document.documentElement.scrollWidth > window.innerWidth + 1,
     );
     expect(overflow).toBe(false);
-    await mkdir('screenshots', { recursive: true });
-    await page.screenshot({ path: `screenshots/workspace-${width}x${height}.png` });
+    await mkdir(captures, { recursive: true });
+    await page.screenshot({ path: `${captures}/workspace-${width}x${height}.png` });
     await navigate(page, 'Scenario Lab');
     await expect(page.getByLabel('Controller status', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Alternate branch', exact: true }).click();
-    await page.screenshot({ path: `screenshots/scenario-${width}x${height}.png` });
+    await page.screenshot({ path: `${captures}/scenario-${width}x${height}.png` });
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1),
     ).toBe(false);
@@ -415,6 +426,7 @@ for (const [width, height] of [
 test('reduced motion keeps all essential state changes understandable', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload();
+  await page.getByRole('button', { name: 'Explore fictional example', exact: true }).click();
   await navigate(page, 'Scenario Lab');
   await page.getByRole('button', { name: 'Adverse disclosure', exact: true }).click();
   await expect(page.getByLabel('Disclosure evidence', { exact: true })).toHaveValue(
@@ -429,16 +441,14 @@ test('reduced motion keeps all essential state changes understandable', async ({
 
 const tourTitles = [
   'Start with the question',
-  'Select a condition',
-  'Inspect the explanation',
-  'Examine competing reasoning',
-  'Check what the source actually provides',
-  'Explore distinct branches',
-  'Change a fictional assumption',
-  'Review the gaps before the result',
+  'Follow a condition',
+  'Read why it matters',
+  'Check what the source provides',
+  'Keep unresolved questions visible',
+  'Return with your context intact',
 ];
 
-test('guided tour explains all eight steps without changing inputs and restores the starting context', async ({
+test('guided tour explains all six steps without changing inputs and restores the starting context', async ({
   page,
 }) => {
   await navigate(page, 'Scenario Lab');
@@ -457,6 +467,8 @@ test('guided tour explains all eight steps without changing inputs and restores 
       preferences,
     );
     if (index === 2) {
+      const readStep = dialog.getByRole('button', { name: 'Read guide step', exact: true });
+      if (await readStep.isVisible()) await readStep.click();
       await expect(inspector(page)).toBeVisible();
       await dialog.getByRole('button', { name: 'Back', exact: true }).click();
       await expect(dialog.getByRole('heading', { name: tourTitles[1], exact: true })).toBeVisible();
@@ -498,7 +510,7 @@ test('guided tour early Escape and close restore route selection and opener focu
   }
 });
 
-test('guided tour keeps keyboard focus off background controls at1024 and advances with keyboard input', async ({
+test('nonmodal guide permits background keyboard access at1024 and advances with keyboard input', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
@@ -507,18 +519,13 @@ test('guided tour keeps keyboard focus off background controls at1024 and advanc
   await page.keyboard.press('Enter');
   const dialog = page.locator('.workspace-guide');
   await expect(dialog.getByRole('heading', { name: tourTitles[0], exact: true })).toBeFocused();
-  for (let index = 0; index < 5; index += 1) {
-    await page.keyboard.press('Tab');
-    // Chromium may hand Tab to browser chrome. That is not a focus leak into
-    // the inert application; the following Tab must return to the native dialog.
-    expect(
-      await dialog.evaluate(
-        (element) =>
-          element.contains(document.activeElement) ||
-          (!document.hasFocus() && document.activeElement === document.body),
-      ),
-    ).toBe(true);
-  }
+  // Intentional onboarding change: the six-step guide is nonmodal. Native Help
+  // and source readers retain their separate focus traps; workspace controls remain usable.
+  await expect(dialog).toHaveAttribute('aria-modal', 'false');
+  const backgroundLink = navLink(page, 'Authorities');
+  await tabTo(page, backgroundLink);
+  await expect(backgroundLink).toBeFocused();
+  await expect(dialog).toBeVisible();
   await tabTo(page, dialog.getByRole('button', { name: 'Next', exact: true }));
   await page.keyboard.press('Space');
   await expect(dialog.getByRole('heading', { name: tourTitles[1], exact: true })).toBeFocused();
@@ -584,11 +591,78 @@ for (const [width, height] of [
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
     ).toBe(true);
-    await mkdir('screenshots', { recursive: true });
-    await page.screenshot({ path: `screenshots/tour-${width}x${height}.png` });
+    await mkdir(captures, { recursive: true });
+    await page.screenshot({ path: `${captures}/tour-${width}x${height}.png` });
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Colors', exact: true }).click();
     await expect(page.getByRole('dialog', { name: 'What the colors mean' })).toBeVisible();
-    await page.screenshot({ path: `screenshots/colors-${width}x${height}.png` });
+    await page.screenshot({ path: `${captures}/colors-${width}x${height}.png` });
   });
 }
+
+test('phase2c: fictional inspector identity remains aligned and follows selection at desktop widths', async ({
+  page,
+}) => {
+  for (const [width, height] of [
+    [1440, 900],
+    [1280, 800],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Explore fictional example', exact: true }).click();
+    const bar = page.locator('.inspector-bar');
+    const toolbar = page.locator('.canvas-toolbar');
+    const barBox = await bar.boundingBox();
+    const toolbarBox = await toolbar.boundingBox();
+    expect(Math.abs(barBox!.y - toolbarBox!.y)).toBeLessThanOrEqual(1);
+    await expect(bar).toContainText('FICTIONAL DEMO · INSPECTOR');
+    await expect(bar.locator('strong')).toHaveText('Disclosure adequacy');
+    const control = node(page, 'cond_controller_status');
+    const box = await control.boundingBox();
+    expect(box!.y + box!.height / 2).toBeLessThan(height);
+    await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
+    await expect(bar.locator('strong')).toHaveText('Controller status');
+    const bounds = await bar.locator('strong').boundingBox();
+    expect(bounds!.y).toBeGreaterThanOrEqual(barBox!.y);
+    expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(barBox!.y + barBox!.height);
+  }
+});
+
+test('phase2c: short fictional workspace preserves keyboard inspection, history and scenario controls', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 720, height: 450 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const outline = page.getByRole('button', { name: 'Outline', exact: true });
+  await tabTo(page, outline);
+  await page.keyboard.press('Enter');
+  const control = node(page, 'cond_controller_status');
+  await tabTo(page, control);
+  await page.keyboard.press('Enter');
+  await expect(inspector(page)).toHaveAttribute('data-entity-id', 'cond_controller_status');
+  const identity = page.locator('.inspector-selection-context');
+  await expect(identity).toContainText('Controller status');
+  await expect(identity).toBeInViewport({ ratio: 1 });
+  const back = inspector(page).getByRole('button', {
+    name: 'Back to previous inspection',
+    exact: true,
+  });
+  await tabTo(page, back);
+  await page.keyboard.press('Enter');
+  await expect(inspector(page)).toHaveAttribute('data-entity-id', 'cond_disclosure_adequacy');
+  await expect(identity).toContainText('Disclosure adequacy');
+  await tabTo(page, navLink(page, 'Scenario Lab'));
+  await page.keyboard.press('Enter');
+  const evidence = page.getByLabel('Disclosure evidence', { exact: true });
+  const adverse = page.getByRole('button', { name: 'Adverse disclosure', exact: true });
+  await tabTo(page, adverse);
+  await page.keyboard.press('Enter');
+  await expect(evidence).toHaveValue('synthetic_adverse');
+  const restore = page.getByRole('button', { name: 'Restore baseline', exact: true });
+  await tabTo(page, restore);
+  await page.keyboard.press('Enter');
+  await expect(evidence).toHaveValue('unknown');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
+    true,
+  );
+});

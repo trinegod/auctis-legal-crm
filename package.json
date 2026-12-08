@@ -11,10 +11,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "package:desktop": "node scripts/build-desktop-package.mjs",
-    "test:desktop": "node scripts/check-desktop-package.mjs",
-    "format": "prettier --write src tests *.json *.ts *.html docs/*.md",
-    "format:check": "prettier --check src tests *.json *.ts *.html docs/*.md"
+    "format": "prettier --write src tests *.json *.ts *.html *.js README.md docs/*.md .github/workflows/*.yml",
+    "format:check": "prettier --check src tests *.json *.ts *.html *.js README.md docs/*.md .github/workflows/*.yml"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",

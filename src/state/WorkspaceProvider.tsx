@@ -96,6 +96,23 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       value={{
         view,
         navigate,
+        previewNavigation: (next, id) => {
+          window.history.replaceState(window.history.state, '', `#/${next}`);
+          setView(next);
+          if (id && entitiesById[id]) setSelections((previous) => [...previous.slice(0, -1), id]);
+        },
+        preserveNavigation: () => {
+          const saved = { view, selections: [...selections], hash: window.location.hash };
+          return () => {
+            window.history.replaceState(
+              window.history.state,
+              '',
+              `${window.location.pathname}${window.location.search}${saved.hash}`,
+            );
+            setView(saved.view);
+            setSelections(saved.selections);
+          };
+        },
         selectedId,
         select,
         selectBack: () =>

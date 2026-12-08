@@ -30,6 +30,9 @@ export interface LocalEvent {
 export interface WorkspaceState {
   view: View;
   navigate: (view: View) => void;
+  /** Temporary guide navigation; never changes scenario inputs or saved preferences. */
+  previewNavigation: (view: View, selectedId?: string) => void;
+  preserveNavigation: () => () => void;
   selectedId: string;
   select: (id: string) => void;
   selectBack: () => void;

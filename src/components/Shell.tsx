@@ -17,11 +17,13 @@ import {
   ChevronRight,
   Compass,
   Palette,
+  FileJson,
 } from 'lucide-react';
 import { entitiesById, fixture } from '../data/fixture';
 import { formatDate } from '../state/formatDate';
 import { useWorkspace, viewLabels } from '../state/workspace';
 import { Badge } from './primitives';
+import { focusGuideReturn } from './guide-context';
 const navItems = [
   { view: 'workspace', icon: Network },
   { view: 'decision-path', icon: Route },
@@ -31,7 +33,15 @@ const navItems = [
   { view: 'scenarios', icon: FlaskConical },
   { view: 'activity', icon: History },
 ] as const;
-export function Sidebar({ openAbout }: { openAbout: () => void }) {
+export function Sidebar({
+  openAbout,
+  openImport,
+  openHome,
+}: {
+  openAbout: (opener: HTMLElement) => void;
+  openImport: (opener: HTMLElement) => void;
+  openHome: () => void;
+}) {
   const { view, evaluation } = useWorkspace();
   return (
     <aside className="sidebar">
@@ -73,6 +83,17 @@ export function Sidebar({ openAbout }: { openAbout: () => void }) {
         ))}
       </nav>
       <div className="sidebar-bottom">
+        <button className="about-button sidebar-mode-control" onClick={openHome}>
+          <Compass size={16} aria-hidden="true" /> Choose workspace
+        </button>
+        <button
+          className="about-button sidebar-import"
+          onClick={(event) => openImport(event.currentTarget)}
+        >
+          <FileJson size={16} aria-hidden="true" />
+          Import Python Result
+          <ArrowUpRight size={14} aria-hidden="true" />
+        </button>
         <div className="local-card">
           <LockKeyhole size={17} />
           <strong>A local demo workspace</strong>
@@ -82,7 +103,7 @@ export function Sidebar({ openAbout }: { openAbout: () => void }) {
             No client data or live services.
           </p>
         </div>
-        <button className="about-button" onClick={openAbout}>
+        <button className="about-button" onClick={(event) => openAbout(event.currentTarget)}>
           <ShieldCheck size={16} />
           About this prototype
           <ArrowUpRight size={14} />
@@ -96,13 +117,17 @@ export function Sidebar({ openAbout }: { openAbout: () => void }) {
   );
 }
 export function Topbar({
+  active = true,
   openAbout,
   openTour,
   openColors,
+  openHelp,
 }: {
-  openAbout: () => void;
-  openTour: () => void;
-  openColors: () => void;
+  active?: boolean;
+  openAbout: (opener: HTMLElement) => void;
+  openTour: (opener: HTMLElement) => void;
+  openColors: (opener: HTMLElement) => void;
+  openHelp: (opener: HTMLElement) => void;
 }) {
   const { select, view, evaluation, inputs } = useWorkspace();
   const [query, setQuery] = useState('');
@@ -114,6 +139,7 @@ export function Topbar({
     : [];
   useEffect(() => {
     function key(event: KeyboardEvent) {
+      if (!active) return;
       if ((event.metaKey || event.ctrlKey) && event.key === 'k') {
         event.preventDefault();
         searchRef.current?.focus();
@@ -121,7 +147,7 @@ export function Topbar({
     }
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, []);
+  }, [active]);
   function exportSummary() {
     const text = [
       'AUCTIS — ILLUSTRATIVE DEMO ONLY',
@@ -160,10 +186,17 @@ export function Topbar({
         <span>{viewLabels[view]}</span>
       </div>
       <div className="top-actions">
-        <button className="guide-launch" onClick={openTour}>
+        <button className="guide-launch" onClick={(event) => openHelp(event.currentTarget)}>
+          <CircleHelp size={16} /> Help
+        </button>
+        <button
+          className="guide-launch"
+          data-guide-launch
+          onClick={(event) => openTour(event.currentTarget)}
+        >
           <Compass size={16} /> Tour
         </button>
-        <button className="guide-launch" onClick={openColors}>
+        <button className="guide-launch" onClick={(event) => openColors(event.currentTarget)}>
           <Palette size={16} /> Colors
         </button>
         <div className="search-wrap">
@@ -216,7 +249,11 @@ export function Topbar({
         >
           <Download size={18} />
         </button>
-        <button className="avatar" onClick={openAbout} aria-label="About this local demo">
+        <button
+          className="avatar"
+          onClick={(event) => openAbout(event.currentTarget)}
+          aria-label="About this local demo"
+        >
           SA
         </button>
       </div>
@@ -238,7 +275,7 @@ export function MatterHeader() {
       </div>
       <div className="question-heading">
         <div>
-          <h1>What shapes the standard of review?</h1>
+          <h1 data-guide="question">What shapes the standard of review?</h1>
           <p>Inspect the conditions, challenge the reasoning, and explore what changes.</p>
         </div>
         <button className="button primary" onClick={() => navigate('scenarios')}>
@@ -276,12 +313,25 @@ export function MatterHeader() {
     </section>
   );
 }
-export function AboutDialog({ close }: { close: () => void }) {
+export function AboutDialog({
+  close,
+  openerElement,
+}: {
+  close: () => void;
+  openerElement?: HTMLElement | null;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
+  const capturedOpener = useRef<HTMLElement | null>(null);
   useEffect(() => {
     const element = ref.current;
+    const opener =
+      openerElement ??
+      capturedOpener.current ??
+      (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    capturedOpener.current = opener;
     if (element && !element.open) element.showModal();
-  }, []);
+    return () => focusGuideReturn(opener, null);
+  }, [openerElement]);
   return (
     <dialog ref={ref} className="about-dialog" aria-labelledby="about-title" onClose={close}>
       <div className="dialog-heading">

@@ -48,7 +48,9 @@ export function DecisionPath() {
           </div>
           <EntityCard id="branch_corwin_candidate" />
           <div className="branch-children">
-            <EntityCard id="cond_disclosure_adequacy" compact />
+            <div data-guide="decision-condition">
+              <EntityCard id="cond_disclosure_adequacy" compact />
+            </div>
             <EntityCard id="cond_stockholder_vote" compact />
           </div>
         </section>
@@ -126,7 +128,9 @@ export function Authorities() {
             </div>
             <div>
               <EntityCard id={id} />
-              <EmptySource />
+              <div data-guide={id === 'authority_corwin' ? 'source-concepts' : undefined}>
+                <EmptySource />
+              </div>
             </div>
           </section>
         ))}
@@ -148,7 +152,7 @@ export function OpenQuestions() {
       <SectionTitle eyebrow="MAKE UNCERTAINTY USEFUL" title="Open Questions">
         <Badge tone="amber">{evaluation.openQuestionIds.length} unresolved</Badge>
       </SectionTitle>
-      <p className="view-intro">
+      <p className="view-intro" data-guide="open-questions">
         These are the missing facts and review steps that keep the assessment provisional. A
         fictional assumption does not close a real evidence gap.
       </p>

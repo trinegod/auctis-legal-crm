@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { WorkspaceProvider } from '../src/state/WorkspaceProvider';
@@ -7,6 +7,7 @@ import { fixture } from '../src/data/fixture';
 import { formatDate } from '../src/state/formatDate';
 
 beforeEach(() => {
+  vi.stubGlobal('scrollTo', vi.fn());
   localStorage.clear();
   history.replaceState({}, '', '/#/workspace');
   window.matchMedia = () => ({
@@ -20,17 +21,19 @@ beforeEach(() => {
     dispatchEvent: () => false,
   });
 });
-function renderWorkspace() {
-  return render(
+async function renderWorkspace() {
+  const result = render(
     <WorkspaceProvider>
       <App />
     </WorkspaceProvider>,
   );
+  await userEvent.click(screen.getByRole('button', { name: 'Explore fictional example' }));
+  return result;
 }
 
 describe('shared workspace interactions', () => {
-  it('shows fixture dates rather than independent UI placeholders', () => {
-    renderWorkspace();
+  it('shows fixture dates rather than independent UI placeholders', async () => {
+    await renderWorkspace();
     expect(
       screen.getByText(
         new RegExp(`Transaction: ${formatDate(fixture.matter.fictionalTransactionDate)}`),
@@ -39,7 +42,7 @@ describe('shared workspace interactions', () => {
   });
   it('preserves a selected entity through hash navigation', async () => {
     const user = userEvent.setup();
-    renderWorkspace();
+    await renderWorkspace();
     await user.click(screen.getByTestId('node-cond_controller_status'));
     await user.click(
       within(screen.getByRole('navigation')).getByRole('link', { name: 'Decision Path' }),
@@ -56,7 +59,7 @@ describe('shared workspace interactions', () => {
   });
   it('keeps missing evidence provenance explicit', async () => {
     const user = userEvent.setup();
-    renderWorkspace();
+    await renderWorkspace();
     const search = screen.getByRole('textbox', { name: 'Find in this demo' });
     await user.type(search, 'Vote record');
     const result = document.querySelector('.search-results')!;
@@ -68,7 +71,7 @@ describe('shared workspace interactions', () => {
   });
   it('shows incomplete proposition and unvalidated support as independent states', async () => {
     const user = userEvent.setup();
-    renderWorkspace();
+    await renderWorkspace();
     await user.type(
       screen.getByRole('textbox', { name: 'Find in this demo' }),
       'Disclosure needs factual',
@@ -86,7 +89,7 @@ describe('shared workspace interactions', () => {
   });
   it('exposes the role of an opposing argument in its inspector', async () => {
     const user = userEvent.setup();
-    renderWorkspace();
+    await renderWorkspace();
     await user.click(screen.getByTestId('node-arg_disclosure_vulnerability'));
     expect(
       within(screen.getByTestId('inspector')).getByText('Undermining argument'),

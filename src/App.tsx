@@ -17,29 +17,221 @@ import {
 } from './views/ReasoningViews';
 import { Scenarios } from './views/Scenarios';
 import { useWorkspace, viewLabels } from './state/workspace';
+import { EngineImportApp } from './features/engine-import/EngineImportApp';
+import { ModeEntry, WorkspaceHelp, WorkspaceWelcome } from './components/WorkspaceOrientation';
+import { fictionalGuideSteps } from './components/attorney-guide';
+import { captureGuideViewport, focusGuideReturn } from './components/guide-context';
+import { isLocalSnapshotConfigured } from './features/engine-import/local-snapshot-config';
 export function App() {
-  const { view, selectedId, announcement, evaluation } = useWorkspace();
+  const [entry, setEntry] = useState(true);
+  const [imported, setImported] = useState(false);
+  const [opened, setOpened] = useState(false);
+  const [acquisition, setAcquisition] = useState<'file' | 'connected'>('file');
+  const connectedAvailable = isLocalSnapshotConfigured();
+  const opener = useRef<HTMLElement | null>(null);
+  const demoScroll = useRef(0);
+  function enterDemo() {
+    setEntry(false);
+    setImported(false);
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: demoScroll.current, behavior: 'instant' });
+      document.getElementById('main-content')?.focus({ preventScroll: true });
+    });
+  }
+  return (
+    <>
+      {entry && (
+        <ModeEntry
+          onDemo={enterDemo}
+          onImport={() => {
+            setAcquisition('file');
+            setOpened(true);
+            setImported(true);
+            setEntry(false);
+          }}
+          onConnected={
+            connectedAvailable
+              ? () => {
+                  setAcquisition('connected');
+                  setOpened(true);
+                  setImported(true);
+                  setEntry(false);
+                }
+              : undefined
+          }
+        />
+      )}
+      <div hidden={imported || entry}>
+        <FictionalApp
+          active={!imported && !entry}
+          openHome={() => {
+            demoScroll.current = window.scrollY;
+            setEntry(true);
+            window.scrollTo({ top: 0, behavior: 'instant' });
+          }}
+          openImport={(button) => {
+            setAcquisition('file');
+            opener.current = button;
+            demoScroll.current = window.scrollY;
+            setOpened(true);
+            setImported(true);
+          }}
+        />
+      </div>
+      {opened && (
+        <div hidden={!imported || entry}>
+          <EngineImportApp
+            active={imported && !entry}
+            acquisition={acquisition}
+            connectedAvailable={connectedAvailable}
+            returnHome={() => {
+              setEntry(true);
+              window.scrollTo({ top: 0, behavior: 'instant' });
+            }}
+            returnToDemo={() => {
+              setImported(false);
+              requestAnimationFrame(() => {
+                window.scrollTo({ top: demoScroll.current, behavior: 'auto' });
+                (opener.current?.isConnected
+                  ? opener.current
+                  : document.getElementById('main-content')
+                )?.focus({ preventScroll: true });
+              });
+            }}
+          />
+        </div>
+      )}
+    </>
+  );
+}
+function FictionalApp({
+  active,
+  openImport,
+  openHome,
+}: {
+  active: boolean;
+  openImport: (opener: HTMLElement) => void;
+  openHome: () => void;
+}) {
+  const { view, selectedId, announcement, evaluation, previewNavigation, preserveNavigation } =
+    useWorkspace();
   const [about, setAbout] = useState(false);
   const [tour, setTour] = useState(false);
+  const [tourStep, setTourStep] = useState(0);
+  const [tourRevision, setTourRevision] = useState(0);
+  const [welcome, setWelcome] = useState(true);
+  const [outline, setOutline] = useState(false);
   const [colors, setColors] = useState(false);
+  const [help, setHelp] = useState(false);
+  const helpOpener = useRef<HTMLElement | null>(null);
+  const aboutOpener = useRef<HTMLElement | null>(null);
+  const colorsOpener = useRef<HTMLElement | null>(null);
   const guideOpener = useRef<HTMLElement | null>(null);
+  const guideRoot = useRef<HTMLDivElement>(null);
+  const guideSession = useRef<{
+    restoreNavigation: () => void;
+    restoreViewport: () => void;
+  } | null>(null);
+  const guideFrame = useRef<number | null>(null);
+  const activeRef = useRef(active);
+  activeRef.current = active;
   const initialInspector = useRef(true);
+  const initialSelection = useRef(selectedId);
+  const restoredSelection = useRef<string | null>(null);
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const mainRef = useRef<HTMLDivElement>(null);
   const lastView = useRef(view);
-  function openTour() {
-    guideOpener.current = document.activeElement as HTMLElement;
+  function openAbout(button: HTMLElement) {
+    aboutOpener.current = button;
+    setAbout(true);
+  }
+  function openColors(button: HTMLElement) {
+    colorsOpener.current = button;
+    setColors(true);
+  }
+  function openTour(button: HTMLElement | null) {
+    if (!active) return;
+    if (tour) {
+      setTourRevision((revision) => revision + 1);
+      moveTour(0);
+      return;
+    }
+    if (guideFrame.current !== null) cancelAnimationFrame(guideFrame.current);
+    guideOpener.current = button;
+    guideSession.current = {
+      restoreNavigation: preserveNavigation(),
+      restoreViewport: captureGuideViewport(guideRoot.current),
+    };
     initialInspector.current = inspectorOpen;
+    initialSelection.current = selectedId;
     setInspectorOpen(true);
+    previewNavigation('workspace');
+    setTourStep(0);
     setTour(true);
+  }
+  function moveTour(next: number) {
+    if (next === 5) {
+      restoredSelection.current = initialSelection.current;
+      guideSession.current?.restoreNavigation();
+      setInspectorOpen(initialInspector.current);
+    } else {
+      const destinations = [
+        'workspace',
+        'decision-path',
+        'decision-path',
+        'authorities',
+        'open-questions',
+      ] as const;
+      previewNavigation(
+        destinations[next],
+        next === 1 || next === 2
+          ? 'cond_disclosure_adequacy'
+          : next === 3
+            ? 'authority_corwin'
+            : undefined,
+      );
+      setInspectorOpen(true);
+    }
+    setTourStep(next);
   }
   function closeTour() {
     setTour(false);
-    requestAnimationFrame(() => {
-      setInspectorOpen(initialInspector.current);
-      guideOpener.current?.focus({ preventScroll: true });
+    const session = guideSession.current;
+    restoredSelection.current = initialSelection.current;
+    session?.restoreNavigation();
+    guideSession.current = null;
+    setInspectorOpen(initialInspector.current);
+    if (guideFrame.current !== null) cancelAnimationFrame(guideFrame.current);
+    guideFrame.current = requestAnimationFrame(() => {
+      guideFrame.current = null;
+      if (!activeRef.current) return;
+      session?.restoreViewport();
+      focusGuideReturn(
+        guideOpener.current,
+        guideRoot.current?.querySelector('[data-guide-launch]') ?? null,
+      );
     });
   }
+  useEffect(() => {
+    if (active) return;
+    if (guideFrame.current !== null) cancelAnimationFrame(guideFrame.current);
+    if (guideSession.current) {
+      restoredSelection.current = initialSelection.current;
+      guideSession.current.restoreNavigation();
+      setInspectorOpen(initialInspector.current);
+    }
+    guideSession.current = null;
+    setTour(false);
+    setHelp(false);
+    setAbout(false);
+    setColors(false);
+  }, [active]);
+  useEffect(
+    () => () => {
+      if (guideFrame.current !== null) cancelAnimationFrame(guideFrame.current);
+    },
+    [],
+  );
   useEffect(() => {
     if (view !== lastView.current) {
       mainRef.current?.focus({ preventScroll: true });
@@ -47,10 +239,11 @@ export function App() {
     }
   }, [view]);
   useEffect(() => {
-    setInspectorOpen(true);
+    if (restoredSelection.current !== selectedId) setInspectorOpen(true);
+    restoredSelection.current = null;
   }, [selectedId]);
   const views = {
-    workspace: <Workspace />,
+    workspace: <Workspace outline={outline} onOutlineChange={setOutline} />,
     'decision-path': <DecisionPath />,
     arguments: <Arguments />,
     authorities: <Authorities />,
@@ -91,7 +284,7 @@ export function App() {
   const showSelectedReference =
     view === entityView(selectedId) && !visibleIds[view].includes(selectedId);
   return (
-    <>
+    <div ref={guideRoot} className="fictional-workspace">
       <a
         className="skip-link"
         href="#main-content"
@@ -104,15 +297,35 @@ export function App() {
         Skip to reasoning workspace
       </a>
       <div className="app-shell">
-        <Sidebar openAbout={() => setAbout(true)} />
+        <Sidebar openAbout={openAbout} openImport={openImport} openHome={openHome} />
         <div className="app-main">
           <Topbar
-            openAbout={() => setAbout(true)}
+            active={active}
+            openAbout={openAbout}
             openTour={openTour}
-            openColors={() => setColors(true)}
+            openColors={openColors}
+            openHelp={(button) => {
+              helpOpener.current = button;
+              setHelp(true);
+            }}
           />
-          <main id="main-content">
+          <main id="main-content" tabIndex={-1}>
             <MatterHeader />
+            <div
+              className="workspace-welcome-slot"
+              hidden={!welcome || view !== 'workspace' || tour}
+            >
+              <WorkspaceWelcome
+                mode="demo"
+                start={openTour}
+                skip={() => {
+                  setWelcome(false);
+                  guideRoot.current
+                    ?.querySelector<HTMLButtonElement>('[data-guide-launch]')
+                    ?.focus();
+                }}
+              />
+            </div>
             <div className={`analysis-layout ${!inspectorOpen ? 'inspector-hidden' : ''}`}>
               <div
                 className="view-container"
@@ -162,9 +375,29 @@ export function App() {
       <div className="sr-only" role="status" aria-live="polite">
         {announcement}
       </div>
-      {about && <AboutDialog close={() => setAbout(false)} />}
-      {tour && <WorkspaceGuide close={closeTour} />}
-      {colors && <ColorGuide close={() => setColors(false)} />}
-    </>
+      {about && <AboutDialog openerElement={aboutOpener.current} close={() => setAbout(false)} />}
+      {tour && active && (
+        <WorkspaceGuide
+          key={tourRevision}
+          steps={fictionalGuideSteps}
+          step={tourStep}
+          onStep={moveTour}
+          close={closeTour}
+          rootRef={guideRoot}
+          boundary="Hypothetical data · attorney review required"
+          modeLabel="Fictional example"
+          paused={help || about || colors}
+        />
+      )}
+      {colors && <ColorGuide openerElement={colorsOpener.current} close={() => setColors(false)} />}
+      {help && (
+        <WorkspaceHelp
+          mode="demo"
+          openerElement={helpOpener.current}
+          close={() => setHelp(false)}
+          onGuide={() => openTour(helpOpener.current)}
+        />
+      )}
+    </div>
   );
 }
