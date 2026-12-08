@@ -23,3 +23,7 @@ The source-only workflow grants read access and runs checks. It has no Pages art
 The build emits an advisory for its approximately 521 kB minified JavaScript chunk (152 kB gzip) and removes two unrecognized pure-comment annotations from a dependency. The build succeeds. No new performance optimization or benchmark is claimed.
 
 Browser-emulated layouts are bounded software evidence. Physical devices, dedicated screen readers, uncoached attorney feedback, substantive legal review and production security certification are separate work. This public review does not establish source authenticity or legal support. Other browsers and live backend operation are not established by these public-source results.
+
+## Subsequent dependency correction
+
+The original results above are retained as historical evidence. The later [developer-tool security follow-up](SECURITY_CHECKS.md) records clean installs, zero full/runtime audit findings, the repeated unchanged unit/browser suites and production review, and the new CI audit gates. The generated frontend remains byte-identical.
